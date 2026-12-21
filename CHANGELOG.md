@@ -6,6 +6,23 @@ release notes).
 This supply-chain-hardened fork's releases are upstream's version plus a fork revision (e.g.
 0.5.2.1). Entries up to 0.5.2 are upstream's releases (DaVarga/bs-arm64) and link there.
 
+## Unreleased
+
+### Fixed
+- `uninstall` and `install --no-mods` no longer put an older BSIPA's or game's files back over newer
+  ones. An x64 file found where an ARM64 one was installed, or BSIPA's own `MonoMod.Core.dll`, is an
+  original again (BSIPA or the game was updated or repaired): it is backed up again, and never replaced
+  by an older backup. The exception is `UnityCrashHandler64.exe`, which keeps its first backup.
+- An install that is cut off (crash, full disk) no longer leaves a partial backup, which the next
+  install would have trusted before overwriting the original. Every file is written completely and then
+  moved into place.
+
+### Security
+- `install` and `uninstall` don't follow the instance's own record (`.bs-arm64/`) or links to files
+  outside it. A folder from someone else could list any of the user's files there, and `uninstall`
+  would have deleted or overwritten them. `uninstall` skips such entries with a warning; `install`, or a
+  record that is itself a link to elsewhere, stops with an error before anything is changed.
+
 ## [0.5.2.1] – 2026-12-21
 
 Tested on the Steam Frame with Proton 11.0-3 (the `proton-11.0-3` build): the game starts, first-time

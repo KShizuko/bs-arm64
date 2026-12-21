@@ -35,6 +35,9 @@ def install(instance: Instance, setup: Setup, mods: bool) -> None:
             raise Error(Code.ARTIFACT_MISSING,
                         f"{setup.artifacts / name} missing; run build.sh first (or pass --artifacts)")
     proton.require_arm64()
+    mono = "MonoBleedingEdge/EmbedRuntime"
+    instance.check_targets("Beat Saber.exe", f"{mono}/mono-2.0-bdwgc.dll",
+                           f"{PLUGINS}/steam_api64.dll", *BSIPA_FILES)
     if not prefix.exists():
         out.log(f"creating the Wine prefix in {prefix.compatdata}")
         proton.create_prefix(prefix.compatdata, setup.steam_root)
@@ -47,7 +50,6 @@ def install(instance: Instance, setup: Setup, mods: bool) -> None:
     instance.install_file(fetched.player / "WindowsPlayer.exe", "Beat Saber.exe")
     instance.install_file(fetched.player / "UnityPlayer.dll", "UnityPlayer.dll")
     instance.install_file(fetched.player / "UnityCrashHandler64.exe", "UnityCrashHandler64.exe")
-    mono = "MonoBleedingEdge/EmbedRuntime"
     instance.install_file(fetched.player / mono / "mono-2.0-bdwgc.dll", f"{mono}/mono-2.0-bdwgc.dll")
     instance.install_file(a / "MonoPosixHelper.dll", f"{mono}/MonoPosixHelper.dll")
     # Graphics (app dir wins over the ARM64EC DXVK Proton puts in system32)
@@ -114,7 +116,7 @@ def _install_bsipa_fixes(instance: Instance, setup: Setup) -> None:
     if not (a / "winhttp.dll").is_file():
         raise Error(Code.ARTIFACT_MISSING, f"BSIPA is installed but {a / 'winhttp.dll'} is missing; run build.sh")
     out.log("BSIPA found: installing the ARM64 Doorstop (winhttp.dll)")
-    instance.swap_bsipa_file("winhttp.dll", a / "winhttp.dll")
+    instance.install_file(a / "winhttp.dll", "winhttp.dll")
 
     core = "Libs/MonoMod.Core.dll"
     if not (instance.path / core).is_file():
@@ -135,7 +137,7 @@ def _install_bsipa_fixes(instance: Instance, setup: Setup) -> None:
     if not ours.is_file():
         raise Error(Code.ARTIFACT_MISSING, f"{ours} is missing; run build.sh monomod")
     out.log(f"BSIPA found: upgrading MonoMod.Core to upstream {pins.monomod_core_version}")
-    instance.swap_bsipa_file(core, ours)
+    instance.install_file(ours, core)
 
 
 def _version_tuple(text: str) -> tuple[int, ...]:

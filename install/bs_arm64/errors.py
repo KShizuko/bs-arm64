@@ -3,7 +3,7 @@ from enum import Enum
 
 
 class Code(str, Enum):
-    NOT_AN_INSTANCE = "NOT_AN_INSTANCE"          # no Beat Saber_Data/globalgamemanagers
+    NOT_AN_INSTANCE = "NOT_AN_INSTANCE"          # no Beat Saber_Data/globalgamemanagers, or links lead out of it
     NOT_INSTALLED = "NOT_INSTALLED"              # launch/uninstall on an unpatched instance
     UNSUPPORTED_ENGINE = "UNSUPPORTED_ENGINE"    # game built with another Unity version
     PROTON_NOT_ARM64 = "PROTON_NOT_ARM64"

@@ -105,6 +105,12 @@ In the instance (the originals go to `<instance>/.bs-arm64/backup/`, and added f
 | `winhttp.dll` (only if BSIPA is installed) | ARM64 Doorstop |
 | `Libs/MonoMod.Core.dll` (BSIPA 4.3.7's MonoMod.Core 1.3.3 or an earlier bs-arm64 build; BSIPA 4.3.8's 1.3.5 is kept) | unmodified upstream MonoMod.Core 1.3.4 |
 
+What `install` puts there is ARM64, so an x64 file in one of these places is an original: if BSIPA or
+the game was updated or repaired since, `install` backs it up again and `uninstall` leaves it.
+`MonoMod.Core.dll` is recognised by its version instead, and `UnityCrashHandler64.exe` keeps its first
+backup. The instance's `.bs-arm64/` record and linked folders can't lead either command to files outside
+the instance.
+
 The game data and `Managed/*.dll` are not touched. The x64 plugins stay in `Plugins/x86_64/`, where the
 ARM64 player ignores them.
 
