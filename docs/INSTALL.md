@@ -103,13 +103,13 @@ In the instance (the originals go to `<instance>/.bs-arm64/backup/`, and added f
 | `openxr_loader.dll` (new, next to the exe) | built |
 | `Beat Saber_Data/Plugins/ARM64/` (new) | `steam_api64.dll`, `LIV_Bridge.dll` (stub), `UnityOpenXR.dll` (patched), `openxr_loader.dll` |
 | `winhttp.dll` (only if BSIPA is installed) | ARM64 Doorstop |
-| `Libs/MonoMod.Core.dll` (BSIPA 4.3.7's MonoMod.Core 1.3.3 or an earlier bs-arm64 build; BSIPA 4.3.8's 1.3.5 is kept) | unmodified upstream MonoMod.Core 1.3.4 |
 
 What `install` puts there is ARM64, so an x64 file in one of these places is an original: if BSIPA or
 the game was updated or repaired since, `install` backs it up again and `uninstall` leaves it.
-`MonoMod.Core.dll` is recognised by its version instead, and `UnityCrashHandler64.exe` keeps its first
-backup. The instance's `.bs-arm64/` record and linked folders can't lead either command to files outside
-the instance.
+`UnityCrashHandler64.exe` keeps its first backup. Releases up to 0.5.2.1 also replaced BSIPA 4.3.7's
+`Libs/MonoMod.Core.dll`; `uninstall` and `install --no-mods` still put that backup back, unless BSIPA
+was updated since (the file's version tells). The instance's `.bs-arm64/` record and linked folders
+can't lead either command to files outside the instance.
 
 The game data and `Managed/*.dll` are not touched. The x64 plugins stay in `Plugins/x86_64/`, where the
 ARM64 player ignores them.
@@ -132,9 +132,15 @@ x64 games in the same prefix are unaffected: they ignore the ARM64 value and dir
 
 ## Mods
 
-Install BSIPA and mods with your mod manager. Then run `install/bs-arm64.sh install <instance>` **again**, because `IPA.exe` puts its x64
-`winhttp.dll` back. The installer replaces BSIPA's `winhttp.dll` and upgrades `Libs/MonoMod.Core.dll`, and
-keeps backups. Mods that ship their own native x64 DLLs won't load their native parts.
+Install BSIPA **4.3.8** and mods with your mod manager. Then run `install/bs-arm64.sh install <instance>`
+**again**, because `IPA.exe` puts its x64 `winhttp.dll` back. The installer replaces BSIPA's `winhttp.dll`
+and keeps a backup. Mods that ship their own native x64 DLLs won't load their native parts.
+
+BSIPA 4.3.7 and older aren't supported: they can't patch the game on Windows ARM64, so most mods don't
+work. `install` warns when `Libs/MonoMod.Core.dll` is missing, unknown or older than 1.3.4. Then uninstall
+BSIPA in your mod manager, install BSIPA 4.3.8 and run `install` again. Don't just update it: some mod
+managers then leave 4.3.7's file. The file can also be old with BSIPA 4.3.8, if bs-arm64 0.5.2.1 or older
+put it back.
 
 Known issue: SiraUtil restarts the XR session at startup. If the headset goes into standby at that
 moment (for example, it isn't being worn), Unity sometimes doesn't recreate its eye textures, and the
@@ -147,8 +153,8 @@ install/bs-arm64.sh install <instance> --no-mods   # ARM64 engine only; BSIPA's 
 install/bs-arm64.sh launch  <instance> --no-mods   # start once without mods (instance installed with mods)
 ```
 
-- `install --no-mods` installs only the ARM64 engine. BSIPA's `winhttp.dll` and
-  `Libs/MonoMod.Core.dll` are left alone, or put back if an earlier install had replaced them. The
+- `install --no-mods` installs only the ARM64 engine. BSIPA's files are left alone, or put back if an
+  earlier install had replaced them. The
   choice is stored in `.bs-arm64/mods`, and such an instance always starts without mods. Run `install`
   without the option to turn mods back on.
 - `launch --no-mods` starts the game vanilla this one time. It loads Wine's builtin `winhttp` instead
@@ -188,7 +194,7 @@ SteamVR must be running, which it always is in the Frame's game mode. SteamVR re
 | crash in `unityopenxr` / C++ exception handling on recenter | private runtime DLL missing or mixed with an older runtime; reinstall the matching release |
 | back to menu with "Could not load readonly beatmap level data" | x64 `MonoPosixHelper.dll` still in place |
 | BSIPA log: `Invalid installation; please buy the game` / no `Logs/` folder | a file named `*steam*` of 350 KB or more in the game folder or `Beat Saber_Data/Plugins` (BSIPA anti-piracy) |
-| BSIPA log: `doesn't provide a default ABI` | x64/original `Libs/MonoMod.Core.dll`; run `install` again |
+| BSIPA log: `doesn't provide a default ABI` | `Libs/MonoMod.Core.dll` from BSIPA 4.3.7 or older; see [Mods](#mods) |
 | black window in the headset with mods | see *Known issue* under Mods |
 | game process idles at 0 % CPU, no `Player.log` | no X display; set `DISPLAY` (launch defaults to `:0`) |
 | `launch` refuses: "Proton changed" | rebuild for the new Proton and reinstall (see BUILD.md) |

@@ -119,13 +119,14 @@ the prefix's shared runtime untouched.
 
 ## Mods (BSIPA)
 
-BSIPA works once two of its pieces are replaced; the installer does this when it finds BSIPA:
+BSIPA 4.3.8 works once one of its files is replaced; the installer does this when it finds BSIPA:
 
 - **Doorstop (`winhttp.dll`)**, BSIPA's injector, is x64 only. We build its source for ARM64
   ([src/doorstop](../src/doorstop)). `launch` sets `WINEDLLOVERRIDES=winhttp=n,b` so it's used.
-- **MonoMod.Core** 1.3.3 (in BSIPA 4.3.7) has no Windows ARM64 ABI, so Harmony can't patch anything.
-  The installer swaps in unmodified upstream 1.3.4 ([UPSTREAM #1](UPSTREAM.md#1-monomod-no-default-abi-on-windows-arm64)).
-  BSIPA 4.3.8 ships 1.3.5, which has the ABI; the installer keeps it.
+
+Harmony patches through BSIPA's MonoMod.Core, which has a Windows ARM64 ABI since 1.3.4
+([UPSTREAM #1](UPSTREAM.md#1-monomod-no-default-abi-on-windows-arm64)). BSIPA 4.3.8 ships 1.3.5;
+BSIPA 4.3.7's 1.3.3 can't patch anything, so that version isn't supported and `install` warns about it.
 
 BSIPA refuses to load if a file named `*steam*` of 350 KB or more is in the game folder or
 `Beat Saber_Data/Plugins` (its anti-piracy check). So `lsteamclient_a64.dll` lives in the prefix

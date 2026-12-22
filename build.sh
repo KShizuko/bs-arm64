@@ -9,7 +9,6 @@
 #   dxgi.dll, d3d11.dll   DXVK (Proton's commit) for aarch64
 #   MonoPosixHelper.dll   Mono's zlib helper (System.IO.Compression) for Windows ARM64
 #   winhttp.dll           BSIPA's Doorstop injector (mod loader entry point) for Windows ARM64
-#   MonoMod.Core.dll      unmodified upstream 1.3.4 (Windows ARM64 ABI, Harmony)
 #   LIV_Bridge.dll        stub for the LIV SDK's x64-only native bridge (reports: no LIV capture)
 #   ucrtbs64.dll, vcruntime140.dll, msvcp140.dll  private Wine C++ runtime with the upstream EH fix
 #
@@ -17,7 +16,7 @@
 # llvm-mingw; ./sdk-build.sh [step...] starts it there.
 #
 # Usage: ./build.sh [step...]   steps: fetch wine-tools lsteamclient wineopenxr
-#                                      steam-api openxr-loader dxvk monoposixhelper doorstop monomod
+#                                      steam-api openxr-loader dxvk monoposixhelper doorstop
 #                                      liv-bridge wine-runtime
 #        (default, or `all`: every step, in that order; `all package` builds and packages in one run)
 #        ./build.sh package        release tarball of out/ + installer + licenses into dist/
@@ -556,28 +555,9 @@ step_liv_bridge() {
     $CC -shared "${REPRO_LDFLAGS[@]}" -Os -s -o "$OUT/LIV_Bridge.dll" "$ROOT/src/liv-bridge/liv_bridge.c"
 }
 
-
-# Harmony (via MonoMod.Core) has no default ABI for Windows ARM64 and refuses to patch.
-# Use the unmodified upstream net452 DLL, including the Windows ARM64 ABI fix.
-step_monomod() {
-    log "MonoMod.Core $MONOMOD_CORE_VERSION (upstream package)"
-    local src=$DEPS/monomod-core-$MONOMOD_CORE_VERSION pkg
-    mkdir -p "$src"
-    pkg=$src/monomod.core.$MONOMOD_CORE_VERSION.nupkg
-    fetch_file "https://api.nuget.org/v3-flatcontainer/monomod.core/$MONOMOD_CORE_VERSION/monomod.core.$MONOMOD_CORE_VERSION.nupkg" \
-        "$pkg" "$MONOMOD_CORE_SHA256"
-    python3 - "$pkg" "$OUT/MonoMod.Core.dll" "$src/LICENSE" <<'PY'
-import sys, zipfile
-from pathlib import Path
-with zipfile.ZipFile(sys.argv[1]) as package:
-    Path(sys.argv[2]).write_bytes(package.read('lib/net452/MonoMod.Core.dll'))
-    Path(sys.argv[3]).write_bytes(package.read('LICENSE.txt'))
-PY
-}
-
 # The DLLs a release ships; the installer needs all of them.
 RELEASE_DLLS=(lsteamclient_a64.dll wineopenxr_a64.dll steam_api64.dll openxr_loader.dll dxgi.dll d3d11.dll
-              MonoPosixHelper.dll winhttp.dll MonoMod.Core.dll LIV_Bridge.dll
+              MonoPosixHelper.dll winhttp.dll LIV_Bridge.dll
               ucrtbs64.dll vcruntime140.dll msvcp140.dll)
 
 # Release tarball in dist/: the DLLs, the installer, docs, the upstream
@@ -650,7 +630,6 @@ PY
     require_sha256 "$DEPS/mono-LICENSE" "$UNITY_MONO_LICENSE_SHA256"
     cp "$DEPS/mono-LICENSE" "$l/Mono-LICENSE"
     cp "$DEPS/bsipa/Doorstop/LICENSE" "$l/Doorstop-LICENSE"
-    cp "$DEPS/monomod-core-$MONOMOD_CORE_VERSION/LICENSE" "$l/MonoMod-LICENSE"
     cp "$TC/LICENSE.TXT" "$l/llvm-mingw-LICENSE.TXT"
 
     local rev
@@ -662,8 +641,7 @@ PY
     cat > "$stage/SOURCES.md" <<EOF
 # Corresponding source
 
-The native binaries in this release were built by \`build.sh\` from these exact sources.
-MonoMod.Core is the unmodified DLL from its pinned upstream NuGet package. Each upstream
+The binaries in this release were built by \`build.sh\` from these exact sources. Each upstream
 license is in \`licenses/\`; this project's own code is MIT (\`LICENSE\`).
 
 | Component | Source |
@@ -677,7 +655,6 @@ license is in \`licenses/\`; this project's own code is MIT (\`LICENSE\`).
 | zlib, as bundled in Valve's Wine (\`libs/zlib\`) | https://github.com/ValveSoftware/wine/tree/$WINE_COMMIT/libs/zlib |
 | Mono \`support/zlib-helper.c\` (Unity's fork) | https://github.com/Unity-Technologies/mono/blob/$UNITY_MONO_COMMIT/support/zlib-helper.c |
 | BSIPA's Doorstop | https://github.com/nike4613/BeatSaber-IPA-Reloaded/tree/$BSIPA_COMMIT/Doorstop |
-| MonoMod.Core $MONOMOD_CORE_VERSION (unmodified NuGet net452 DLL, package SHA256 $MONOMOD_CORE_SHA256) | https://github.com/MonoMod/MonoMod/tree/$MONOMOD_COMMIT |
 | llvm-mingw, $toolchain (toolchain; statically linked runtime parts), from Valve's Proton SDK image \`$PROTONSDK_IMAGE\` | built by Valve from https://github.com/ValveSoftware/Proton/tree/$PROTON_COMMIT/docker |
 
 The changes to upstream code are the patches in \`patches/\` of the bs-arm64 tree above.
@@ -736,7 +713,7 @@ Steam Frame) instead of emulating the x64 build with FEX.
 | Proton | Steam's "Proton 11.0 (ARM64)", tested versions only: $proton_list |
 | Beat Saber | **$bs_range** (Unity ${UNITY_VERSIONS// /, }), e.g. a BSManager instance; the installer refuses other Unity engines |
 | VR | SteamVR (OpenXR) |
-| Mods | BSIPA ${BSIPA_VERSIONS// / or } with Harmony mods (upstream tested on 1.41.1–1.44.1: SiraUtil, BSML, SongCore, BS Utils, CustomSabersLite, HitScoreVisualizer) |
+| Mods | BSIPA ${BSIPA_VERSIONS// / or } with Harmony mods (upstream tested BSIPA 4.3.8 on 1.44.1, and 4.3.7 on 1.41.1–1.44.1, with mods such as SiraUtil, BSML, SongCore, BS Utils, CustomSabersLite, HitScoreVisualizer) |
 
 Check your Proton version before installing; it must print one of these (with an \`-arm64\` suffix):
 
@@ -801,7 +778,7 @@ EOF
     ls -la "$dist"
 }
 
-ALL=(fetch wine-tools lsteamclient wineopenxr steam-api openxr-loader dxvk monoposixhelper doorstop monomod
+ALL=(fetch wine-tools lsteamclient wineopenxr steam-api openxr-loader dxvk monoposixhelper doorstop
      liv-bridge wine-runtime)
 STEPS=("$@")
 [ ${#STEPS[@]} -eq 0 ] && STEPS=("${ALL[@]}")

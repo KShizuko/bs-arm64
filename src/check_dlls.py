@@ -5,7 +5,7 @@ The PE header's machine type is ARM64 (0xaa64) for plain ARM64 and also for ARM6
 ARM64/ARM64EC) images, so the header alone can't tell them apart. ARM64X and ARM64EC images carry
 CHPE metadata (a non-zero CHPEMetadataPointer in the load configuration directory), and lld names
 some of their sections .a64xrl / .hexpthk. The release is plain ARM64 only, so either fails the
-check. MonoMod.Core.dll is managed code (IL) and is skipped.
+check.
 
 The link timestamps (COFF header and debug directory) must be 0: they are the only bytes that
 differed between two builds of the same pins, so a link route that misses build.sh's
@@ -17,7 +17,6 @@ import struct
 import sys
 from pathlib import Path
 
-MANAGED = {'MonoMod.Core.dll'}
 DEBUG = 6                        # data directory indices
 LOAD_CONFIG = 10
 CHPE_METADATA_POINTER = 0xc8     # offset in IMAGE_LOAD_CONFIG_DIRECTORY64
@@ -84,12 +83,10 @@ def main() -> None:
     root = Path(sys.argv[1])
     bad = []
     for name in sys.argv[2:]:
-        if name in MANAGED:
-            continue
         bad += [f'{name}: {p}' for p in problems(root / name)]
     if bad:
         sys.exit('release DLL check failed:\n  ' + '\n  '.join(bad))
-    print(f'{len(sys.argv) - 2 - len(MANAGED & set(sys.argv[2:]))} DLLs are plain ARM64 with zero link timestamps')
+    print(f'{len(sys.argv) - 2} DLLs are plain ARM64 with zero link timestamps')
 
 
 if __name__ == '__main__':

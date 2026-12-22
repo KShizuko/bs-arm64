@@ -5,12 +5,17 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fixture import PINS, Fixture
+from fixture import Fixture
 
 from bs_arm64.errors import Error
-from bs_arm64.instance import _OUR_MONOMOD_VERSIONS, Instance
+from bs_arm64.instance import Instance
 
 X64, ARM64 = 0x8664, 0xAA64
+
+MONOMOD_CORE = "Libs/MonoMod.Core.dll"
+BSIPA_437_MONOMOD = b"MonoMod.Core 1.3.3+aa4a84749"
+# What older bs-arm64 releases put in its place: upstream's 1.3.4, and a patched 1.3.3 in early ones
+OLDER_RELEASES_MONOMOD = (b"MonoMod.Core 1.3.4+69fdc9deb", b"MonoMod.Core 1.3.3-alpha.dev+aa4a84749")
 
 
 def pe(machine: int, content: bytes) -> bytes:
@@ -57,35 +62,51 @@ class BackupTests(Fixture):
         self.run_installer("uninstall")
         self.assert_uninstalled()
 
+    def install_with_older_release(self, monomod: bytes) -> None:
+        """An instance with BSIPA 4.3.7 as releases up to 0.5.2.1 left it: they also replaced its
+        MonoMod.Core, with a backup. This release's install can't produce that state any more."""
+        self.write_originals()
+        self.write(self.instance / MONOMOD_CORE, BSIPA_437_MONOMOD)
+        self.run_installer("install", mods=True)
+        older = self.root / "older release/MonoMod.Core.dll"
+        self.write(older, monomod)
+        Instance(self.instance).install_file(older, MONOMOD_CORE)
+
+    def test_monomod_replaced_by_an_older_release_is_restored(self):
+        for monomod in OLDER_RELEASES_MONOMOD:
+            for reinstalls in ((), ("mods",), ("no mods",), ("no mods", "mods")):
+                with self.subTest(monomod=monomod, reinstalls=reinstalls):
+                    self.originals.pop(MONOMOD_CORE, None)
+                    self.install_with_older_release(monomod)
+                    expected = monomod
+                    for step in reinstalls:
+                        self.run_installer("install", mods=step == "mods")
+                        # Kept with mods, because it works on ARM64; without mods BSIPA's own is back
+                        expected = BSIPA_437_MONOMOD if step == "no mods" else expected
+                        self.assertEqual((self.instance / MONOMOD_CORE).read_bytes(), expected)
+                    self.originals[MONOMOD_CORE] = BSIPA_437_MONOMOD
+                    self.run_installer("uninstall")
+                    self.assert_uninstalled()
+
     def test_monomod_of_the_updated_bsipa_is_kept(self):
         # MonoMod.Core has no machine type. Updated from BSIPA 4.3.7 to 4.3.8, then each way back
-        core, ours = "Libs/MonoMod.Core.dll", b"upstream MonoMod.Core 1.3.4+69fdc9deb"
-        self.write(self.artifacts / "MonoMod.Core.dll", ours)
         for before, after in (((), ()), ((), ("mods",)), ((), ("no mods",)),
                               (("no mods",), ()), (("no mods",), ("no mods",))):
             with self.subTest(before_update=before, after_update=after):
-                self.write_originals()
-                self.write(self.instance / core, b"1.3.3+aa4a84749")
-                self.run_installer("install", mods=True)
-                self.assertEqual((self.instance / core).read_bytes(), ours)
+                self.install_with_older_release(OLDER_RELEASES_MONOMOD[0])
                 for step in before:
                     self.run_installer("install", mods=step == "mods")
-                self.originals[core] = b"MonoMod.Core 1.3.5+d798a2d11"
-                self.write(self.instance / core, self.originals[core])
+                self.originals[MONOMOD_CORE] = b"MonoMod.Core 1.3.5+d798a2d11"
+                self.write(self.instance / MONOMOD_CORE, self.originals[MONOMOD_CORE])
                 for step in after:
                     self.run_installer("install", mods=step == "mods")
-                    self.assertEqual((self.instance / core).read_bytes(), self.originals[core])
+                    self.assertEqual((self.instance / MONOMOD_CORE).read_bytes(), self.originals[MONOMOD_CORE])
                 self.run_installer("uninstall")
                 self.assert_uninstalled()
 
-    def test_the_pinned_monomod_counts_as_ours(self):
-        # A new MONOMOD_CORE_VERSION must be added there, or uninstall leaves our file in place
-        self.assertIn(PINS["MONOMOD_CORE_VERSION"].encode() + b"+", _OUR_MONOMOD_VERSIONS)
-
-    def test_a_partial_backup_from_an_older_release_is_replaced(self):
-        core = "Libs/MonoMod.Core.dll"
-        self.write(self.artifacts / "MonoMod.Core.dll", b"upstream MonoMod.Core 1.3.4+69fdc9deb")
-        self.originals[core] = b"MonoMod.Core 1.3.3+aa4a84749"
+    def test_a_partial_backup_from_an_older_release_is_never_restored(self):
+        core = MONOMOD_CORE
+        self.originals[core] = BSIPA_437_MONOMOD
         self.write_originals()
         for name in ("Beat Saber.exe", "winhttp.dll", core):
             self.write(self.instance / ".bs-arm64/backup" / name, self.originals[name][:5])

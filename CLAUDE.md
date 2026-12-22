@@ -23,8 +23,7 @@ what this fork checks; keep it accurate when a check changes.
   and what those repositories pin. Khronos OpenXR-SDK and BSIPA: through their release tags.
   Unity: only through its signatures (pin-unity) and the resulting SHA-256 pins.
 - Every other input the build or installer uses is pinned by commit or SHA-256 and checked before
-  use. (`MONOMOD_COMMIT` only names the source in SOURCES.md; the package itself is SHA-256
-  pinned.) A new input gets a pin and a check in the same change; never "fetch latest".
+  use. A new input gets a pin and a check in the same change; never "fetch latest".
 - A commit fetched by id from GitHub can come from any fork in the network: pin commits that are
   release tags (`check_tag`) or gitlinks of an already-checked commit (`check_proton_submodules`).
 - Checks fail closed. No skip flags, env overrides or "trust on first use" for any pin.

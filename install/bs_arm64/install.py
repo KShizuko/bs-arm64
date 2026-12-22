@@ -18,7 +18,12 @@ ARTIFACTS = ("lsteamclient_a64.dll", "wineopenxr_a64.dll", "steam_api64.dll", "o
              "ucrtbs64.dll", "vcruntime140.dll", "msvcp140.dll")
 
 # BSIPA's files we replace; uninstalling BSIPA removes them, so only restore them while present.
-BSIPA_FILES = ("winhttp.dll", "Libs/MonoMod.Core.dll")
+# Releases up to 0.5.2.1 also replaced BSIPA 4.3.7's MonoMod.Core; their backup is still put back.
+MONOMOD_CORE = "Libs/MonoMod.Core.dll"
+BSIPA_FILES = ("winhttp.dll", MONOMOD_CORE)
+
+# The first MonoMod.Core with a Windows ARM64 ABI. With an older one Harmony can't patch anything.
+MONOMOD_CORE_ARM64 = (1, 3, 4)
 
 
 def install(instance: Instance, setup: Setup, mods: bool) -> None:
@@ -69,7 +74,7 @@ def install(instance: Instance, setup: Setup, mods: bool) -> None:
     instance.install_file(a / "openxr_loader.dll", "openxr_loader.dll")
 
     if mods:
-        _install_bsipa_fixes(instance, setup)
+        _install_bsipa_fix(instance, setup)
     else:
         _restore_bsipa_files(instance)
     instance.write_state("mods", "1" if mods else "0")
@@ -104,50 +109,35 @@ def uninstall(instance: Instance, setup: Setup) -> None:
     out.log(f"done (the prefix runtime in {setup.prefix.runtime} is left in place)")
 
 
-def _install_bsipa_fixes(instance: Instance, setup: Setup) -> None:
-    """BSIPA (mod loader) needs two ARM64 fixes; applied only when BSIPA is installed.
-    Run install again after (re)installing BSIPA, since IPA.exe copies its x64 files back.
-     - Doorstop (winhttp.dll): its x64 build can't load into the ARM64 player.
-     - MonoMod.Core.dll: BSIPA 4.3.7's 1.3.3 has no Windows ARM64 ABI; upstream 1.3.4 fixes it.
-       BSIPA 4.3.8 ships 1.3.5, which has it, so that one is kept."""
+def _install_bsipa_fix(instance: Instance, setup: Setup) -> None:
+    """BSIPA's (mod loader) Doorstop, winhttp.dll: its x64 build can't load into the ARM64 player.
+    Applied only when BSIPA is installed. Run install again after (re)installing BSIPA, since
+    IPA.exe copies its x64 file back."""
     if not instance.has_bsipa():
         return
-    a, pins = setup.artifacts, setup.pins
+    a = setup.artifacts
     if not (a / "winhttp.dll").is_file():
         raise Error(Code.ARTIFACT_MISSING, f"BSIPA is installed but {a / 'winhttp.dll'} is missing; run build.sh")
     out.log("BSIPA found: installing the ARM64 Doorstop (winhttp.dll)")
     instance.install_file(a / "winhttp.dll", "winhttp.dll")
 
-    core = "Libs/MonoMod.Core.dll"
-    if not (instance.path / core).is_file():
-        return
-    ours = a / "MonoMod.Core.dll"
-    current = (instance.path / core).read_bytes()
-    if ours.is_file() and current == ours.read_bytes():
-        return
-    # Only upgrade BSIPA's exact version (or our earlier patched build).
-    if not re.search(pins.monomod_core_match.encode(), current):
-        version = _monomod_core_version(current)
-        if version and version >= _version_tuple(pins.monomod_core_version):
-            # BSIPA 4.3.8 and later ship MonoMod.Core 1.3.5, which has the Windows ARM64 ABI.
-            out.log(f"BSIPA's MonoMod.Core {'.'.join(map(str, version))} supports Windows ARM64; keeping it")
-        else:
-            out.warn(f"{core} is not the recognized BSIPA MonoMod.Core 1.3.3; leaving it unchanged")
-        return
-    if not ours.is_file():
-        raise Error(Code.ARTIFACT_MISSING, f"{ours} is missing; run build.sh monomod")
-    out.log(f"BSIPA found: upgrading MonoMod.Core to upstream {pins.monomod_core_version}")
-    instance.install_file(ours, core)
-
-
-def _version_tuple(text: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in text.split("."))
+    # Only a warning: the game itself runs, and mods that don't use Harmony may too. Uninstalling BSIPA
+    # first is part of the advice because installing over it can leave this file: mod managers may skip
+    # a version that is already there (whose file a release up to 0.5.2.1 can have put back) or not run
+    # IPA.exe on an update.
+    core = instance.path / MONOMOD_CORE
+    version = _monomod_core_version(core.read_bytes()) if core.is_file() else None
+    if not version or version < MONOMOD_CORE_ARM64:
+        found = ".".join(map(str, version)) if version else "an unknown version" if core.is_file() else "missing"
+        out.warn(f"{MONOMOD_CORE} is {found}, but most mods need {'.'.join(map(str, MONOMOD_CORE_ARM64))} or "
+                 "newer on ARM64. Uninstall BSIPA in your mod manager, install BSIPA "
+                 f"{' or '.join(setup.pins.bsipa_versions)}, then run install again")
 
 
 def _monomod_core_version(dll: bytes) -> tuple[int, ...] | None:
     """MonoMod.Core's informational version (e.g. b"1.3.5+d798a2d11"); None if not found."""
-    match = re.search(rb"(\d+\.\d+\.\d+)(?:-[0-9A-Za-z.]+)?\+[0-9a-f]{9}", dll)
-    return _version_tuple(match.group(1).decode()) if match else None
+    match = re.search(rb"(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.]+)?\+[0-9a-f]{9}", dll)
+    return tuple(map(int, match.groups())) if match else None
 
 
 def _restore_bsipa_files(instance: Instance) -> None:

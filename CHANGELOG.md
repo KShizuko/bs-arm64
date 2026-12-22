@@ -8,11 +8,25 @@ This supply-chain-hardened fork's releases are upstream's version plus a fork re
 
 ## Unreleased
 
+### Changed
+- BSIPA 4.3.8 is the only supported version. It ships a MonoMod.Core with Windows ARM64 support, so the
+  installer only replaces BSIPA's `winhttp.dll`. `install` warns when BSIPA's `MonoMod.Core.dll` is
+  missing or too old for ARM64: install BSIPA 4.3.8 (uninstall BSIPA first if it's that version already),
+  then run `install` again. The ARM64 `winhttp.dll` is built from BSIPA 4.3.8's Doorstop, whose source is
+  the same as 4.3.7's.
+
+### Removed
+- The MonoMod.Core 1.3.4 package from NuGet, which replaced BSIPA 4.3.7's. That is one download less to
+  trust, and every DLL in a release is now built from source. `uninstall` and `install --no-mods` still
+  put BSIPA's own `MonoMod.Core.dll` back where an older release had replaced it. Until then, an
+  instance with BSIPA 4.3.7 keeps the 1.3.4 it has.
+
 ### Fixed
 - `uninstall` and `install --no-mods` no longer put an older BSIPA's or game's files back over newer
-  ones. An x64 file found where an ARM64 one was installed, or BSIPA's own `MonoMod.Core.dll`, is an
-  original again (BSIPA or the game was updated or repaired): it is backed up again, and never replaced
-  by an older backup. The exception is `UnityCrashHandler64.exe`, which keeps its first backup.
+  ones. An x64 file found where an ARM64 one was installed is an original again (BSIPA or the game was
+  updated or repaired): it is backed up again, and never replaced by an older backup. Neither is the
+  `MonoMod.Core.dll` of an updated BSIPA. The exception is `UnityCrashHandler64.exe`, which keeps its
+  first backup.
 - An install that is cut off (crash, full disk) no longer leaves a partial backup, which the next
   install would have trusted before overwriting the original. Every file is written completely and then
   moved into place.

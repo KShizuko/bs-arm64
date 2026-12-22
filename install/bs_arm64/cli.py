@@ -27,7 +27,7 @@ commands:
                         (without an instance: for every supported engine); install does this too
   install <instance>    back up the x64 files and install the ARM64 ones; set up the Wine prefix
                         (created with Proton if it doesn't exist yet). With BSIPA installed, also
-                        its ARM64 fixes, unless --no-mods. Run again after (re)installing BSIPA.
+                        its ARM64 winhttp.dll, unless --no-mods. Run again after (re)installing BSIPA.
   uninstall <instance>  restore the x64 files from the backup
   launch <instance> [-- <game arguments>]
                         start the game through Proton (under Steam's reaper, so Steam sees a VR game)
@@ -56,7 +56,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("instance", nargs="?", type=Path, help="Beat Saber folder, e.g. a BSManager instance")
     p.add_argument("--json", action="store_true", help="machine-readable output, one JSON object per line")
     p.add_argument("--no-mods", action="store_true",
-                   help="install: without the BSIPA fixes (the game always starts without mods); "
+                   help="install: without the BSIPA fix (the game always starts without mods); "
                         "launch: start without mods this time")
     p.add_argument("--foveation", action=argparse.BooleanOptionalAction, default=None,
                    help="launch: SteamVR's foveated rendering on/off (default: Steam's Foveated Rendering "

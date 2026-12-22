@@ -32,7 +32,6 @@ repository, which carries them in `lsteamclient/steamworks_sdk_*`. `sdk_inline_i
 | `MonoPosixHelper.dll` | Mono `zlib-helper.c` (MIT) + zlib (zlib) | MIT + zlib |
 | `steam_api64.dll` | this project | MIT |
 | `winhttp.dll` | BSIPA's Doorstop (CC0) + this project's glue | CC0 / MIT |
-| `MonoMod.Core.dll` | unmodified upstream MonoMod.Core 1.3.4 NuGet package (`net452`) | MIT |
 
 Anyone distributing the built binaries must follow those licenses. For the LGPL parts, that means
 offering the corresponding source; pointing to the pinned upstream tags plus this repo does that.
@@ -45,7 +44,7 @@ distributes its own `lsteamclient` builds publicly; this project does the same.
 
 `./sdk-build.sh package` bundles exactly the files above, with
 `licenses/` holding each upstream license (Proton, the Steamworks SDK license, Wine's LGPL, DXVK and
-its submodules, OpenXR-SDK, zlib, Mono, Doorstop, MonoMod, llvm-mingw's runtime) and `SOURCES.md`
+its submodules, OpenXR-SDK, zlib, Mono, Doorstop, llvm-mingw's runtime) and `SOURCES.md`
 linking the exact upstream sources and this repository's commit. Nothing from the next table is in a
 release.
 

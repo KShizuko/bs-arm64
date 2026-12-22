@@ -66,8 +66,7 @@ class Engine:
 class Pins:
     engines: tuple[Engine, ...]
     proton_tags: tuple[str, ...]   # Proton versions this release was tested with
-    monomod_core_version: str
-    monomod_core_match: str        # regex for the BSIPA MonoMod.Core builds we replace
+    bsipa_versions: tuple[str, ...]   # BSIPA versions this release supports
 
     @classmethod
     def load(cls) -> "Pins":
@@ -78,8 +77,7 @@ class Pins:
         return cls(
             engines=tuple(_engine(env, version) for version in env["UNITY_VERSIONS"].split()),
             proton_tags=tuple((env.get("PROTON_TAGS") or env["PROTON_TAG"]).split()),
-            monomod_core_version=env["MONOMOD_CORE_VERSION"],
-            monomod_core_match=env["MONOMOD_CORE_MATCH"],
+            bsipa_versions=tuple(env["BSIPA_VERSIONS"].split()),
         )
 
     def engine(self, version: str | None) -> Engine | None:

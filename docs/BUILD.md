@@ -1,8 +1,7 @@
 # Building
 
 `build.sh` builds the native components from pinned sources ([versions.env](../versions.env)) into
-`out/` and downloads the pinned upstream MonoMod.Core package. Native output is Windows ARM64
-(`aarch64-w64-mingw32`); MonoMod.Core is managed code.
+`out/`. The output is Windows ARM64 (`aarch64-w64-mingw32`).
 
 ## Requirements
 
@@ -18,9 +17,6 @@ nothing built with another toolchain is reused.
 The image name for a Proton version is `STEAMRT_IMAGE` for `TARGET_ARCH=arm64` in that Proton tag's
 `Makefile.in`. The `inspect-sdk-image` workflow checks that the pinned images have what `build.sh`
 needs; add a new image to its matrix by tag to get its digest and check it before pinning it.
-
-The `monomod` step extracts the unmodified `net452` DLL from MonoMod.Core 1.3.4's official NuGet
-package after checking its pinned SHA-256. It requires no .NET SDK or local MonoMod patch.
 
 ## Steps
 
@@ -42,7 +38,6 @@ package after checking its pinned SHA-256. It requires no .NET SDK or local Mono
 | `dxvk` | apply patches, Meson cross build → `dxgi.dll`, `d3d11.dll` |
 | `monoposixhelper` | `zlib-helper.c` + the zlib bundled in Valve's Wine (`libs/zlib`) → `MonoPosixHelper.dll` |
 | `doorstop` | BSIPA's Doorstop + generated ARM64 winhttp stubs → `winhttp.dll` |
-| `monomod` | download and verify the pinned upstream MonoMod.Core 1.3.4 NuGet package → unmodified `MonoMod.Core.dll` (net452) |
 | `liv-bridge` | `src/liv-bridge/liv_bridge.c` → `LIV_Bridge.dll` (stub for the game's LIV SDK) |
 | `package` | not part of the default run: release tarball in `dist/` (see below) |
 
@@ -100,7 +95,7 @@ and mod support only for those BSIPA versions:
   },
   "unityVersions": ["6000.0.40f1"],
   "bsVersions": ["1.40.9", "1.40.10", "…", "1.44.1"],
-  "bsipaVersions": ["4.3.7", "4.3.8"]
+  "bsipaVersions": ["4.3.8"]
 }
 ```
 

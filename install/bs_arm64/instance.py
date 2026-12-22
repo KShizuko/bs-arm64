@@ -4,7 +4,7 @@ The record lives in <instance>/.bs-arm64/ (BSManager reads installed, mods and p
   backup/<path>    the original file for every file we replaced
   added            files we added (one relative path per line), removed on uninstall
   installed        Beat Saber version at install time; present = installed
-  mods             1 = installed with the BSIPA fixes, 0 = without mods
+  mods             1 = installed with the BSIPA fix, 0 = without mods
   proton-version   Proton build the instance was installed with
   release          bs-arm64 release that installed it (the tarball's VERSION; "dev" from a checkout)
   tmp              a file being written; left over only by an interrupted run
@@ -27,8 +27,9 @@ _ENGINE_VERSION = re.compile(rb"[0-9]{4}\.[0-9]+\.[0-9]+f[0-9]+")
 
 _PE_MACHINE_X64 = 0x8664
 
-# MonoMod.Core's informational version, e.g. "1.3.5+d798a2d11", and those of the builds bs-arm64 put
-# in place of BSIPA's: upstream's 1.3.4 (versions.env), and a patched 1.3.3 in early releases
+# MonoMod.Core's informational version, e.g. "1.3.5+d798a2d11", and those of the builds that older
+# bs-arm64 releases put in place of BSIPA 4.3.7's: upstream's 1.3.4 (up to 0.5.2.1), and a patched
+# 1.3.3 (early ones). This release replaces none, but must still put the backups of those back.
 _MONOMOD_VERSION = re.compile(rb"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.]+)?\+[0-9a-f]{9}")
 _OUR_MONOMOD_VERSIONS = (b"1.3.4+", b"1.3.3-alpha.dev+")
 
@@ -51,7 +52,7 @@ def _is_original(path: Path) -> bool:
     """Whether the file in one of our places certainly isn't ours, but the game's or BSIPA's.
 
     We install ARM64 files, so an x64 one is an original. MonoMod.Core is managed code for any machine;
-    there the version tells, because BSIPA ships neither of the builds that we install(ed). The crash
+    there the version tells, because BSIPA ships neither of the builds older releases put there. The crash
     handler is left out: whether the one in Unity's ARM64 package is ARM64 itself isn't checked."""
     if path.name == "UnityCrashHandler64.exe":
         return False

@@ -18,8 +18,10 @@ new local branch off `hardening`; the maintainer pushes.
    - Fix in code this fork kept as is (installer, patches, src/, docs): bring it in.
    - Change to code this fork kept but hardened (build.sh, sdk-build.sh, the workflows): apply
      its intent by hand inside this fork's checks; a cherry-pick may silently undo one.
-   - Version bumps (Proton, Wine, DXVK, OpenXR-SDK, BSIPA, MonoMod, Unity engine, SDK image): don't
+   - Version bumps (Proton, Wine, DXVK, OpenXR-SDK, BSIPA, Unity engine, SDK image): don't
      copy the values. Redo the pin with this fork's evidence (`.claude/rules/pins.md`).
+   - Changes to upstream's MonoMod.Core package or its `monomod` step: leave them out. This fork
+     removed it, because the BSIPA versions it supports ship a MonoMod.Core that works on ARM64.
    - Changes to anything this fork removed or replaced (the release workflow, the toolchain
      download, unpinned fetches): adapt the intent to this fork's mechanism, or leave it out and
      say why in the summary.

@@ -35,7 +35,7 @@ Everything else is pinned by hash or checked against one of those.
 | Proton, Wine, DXVK | Proton by commit, which must be Valve's release tag (checked online before first use); Wine and DXVK must be that commit's own submodules, since a commit fetched by id from GitHub can come from any fork of the repository |
 | OpenXR-SDK, BSIPA | By commit, which must be the maintainers' release tag |
 | DXVK's subprojects | Only the submodules its commit pins; Meson may not download or substitute others |
-| Unity Mono sources, MonoMod.Core | SHA-256 pins, checked before a download is kept |
+| Unity Mono sources | SHA-256 pins, checked before a download is kept |
 | Patches | Must apply without fuzz onto clean copies of the pinned sources |
 | Build output | Plain ARM64 native DLLs only, the full Steam API exported, and link timestamps of 0 so that two builds of the same pins can be compared byte for byte; the release tarballs of one commit and version are byte-identical too |
 | CI | Build and test jobs run with no token permissions, check out the pushed commit with plain git, use actions pinned by commit, and upload only the release tarballs they built (no Unity files). Releases are built twice and must match byte for byte, carry a build-provenance attestation, and are published only after the maintainer approves. The one job that can write to the repository runs no repository code |
@@ -86,7 +86,7 @@ you copy `UserData` over from a Windows install.
 | Menu, maps (official), audio, visuals | ✅ |
 | Steam (login, ownership, platform init, online services) | ✅ |
 | OpenXR on SteamVR, controllers, recenter | ✅ |
-| Mods: BSIPA 4.3.7 or 4.3.8 + Harmony (tested: SiraUtil, BSML, SongCore, BS Utils) | ✅ on 1.41.1 – 1.44.1 (see [Game versions](#game-versions)) |
+| Mods: BSIPA 4.3.8 + Harmony (tested: SiraUtil, BSML, SongCore, BS Utils) | ✅ upstream tested BSIPA 4.3.8 on 1.44.1, and 4.3.7 on 1.41.1 – 1.44.1 (see [Game versions](#game-versions)) |
 | Burst-compiled code | ⚠️ runs as managed code (no ARM64 Burst library) |
 | LIV mixed-reality capture | ❌ not available |
 
@@ -102,7 +102,7 @@ BSIPA through a whole level:
 | 1.40.8 and older | 2022.3.33f1 | ❌ the installer refuses it | |
 | 1.40.9 – 1.40.13 | 6000.0.40f1 | ✅ | BeatMods has no mods for these versions |
 | 1.41.1 – 1.44.1 | 6000.0.40f1 | ✅ | ✅ |
-| 1.44.2 – 1.45.0 | 6000.0.40f1 | ✅ | BeatMods has no mods for these versions yet; BSIPA 4.3.7 loads |
+| 1.44.2 – 1.45.0 | 6000.0.40f1 | ✅ | BeatMods has no mods for these versions yet; BSIPA loads (upstream tested 4.3.7) |
 | 1.45.1 – 1.46.0 | 6000.3.19f1 | not included in this fork (supported upstream) | BeatMods has no mods for these versions yet |
 
 In upstream's builds for 1.45.1 through 1.46.0, Unity's OpenXR plugin is one version older than the

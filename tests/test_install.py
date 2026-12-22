@@ -94,57 +94,37 @@ class InstallTests(Fixture):
         (self.instance / "Beat Saber_Data/globalgamemanagers").unlink()
         self.assertIn("not a Beat Saber folder", self.run_installer("install", success=False))
 
-    def test_newer_monomod_is_kept(self):
-        # BSIPA 4.3.8 ships MonoMod.Core 1.3.5, which already has the Windows ARM64 ABI.
-        bsipa = b"MonoMod.Core 1.3.5+d798a2d11"
-        self.write(self.instance / "winhttp.dll", b"original BSIPA Doorstop")
-        self.write(self.instance / "Libs/MonoMod.Core.dll", bsipa)
-        self.write(self.artifacts / "winhttp.dll", b"ARM64 Doorstop")
-        self.write(self.artifacts / "MonoMod.Core.dll", b"upstream MonoMod.Core " + PINS["MONOMOD_CORE_VERSION"].encode())
-        output = self.run_installer("install", mods=True)
-        self.assertIn("supports Windows ARM64; keeping it", output)
-        self.assertNotIn("leaving it unchanged", output)
-        self.assertEqual((self.instance / "Libs/MonoMod.Core.dll").read_bytes(), bsipa)
-        self.assertEqual((self.instance / "winhttp.dll").read_bytes(), b"ARM64 Doorstop")
-
-    def test_unknown_monomod_is_left_with_warning(self):
-        self.write(self.instance / "winhttp.dll", b"original BSIPA Doorstop")
-        self.write(self.instance / "Libs/MonoMod.Core.dll", b"MonoMod.Core 1.2.0+0123456789")
-        self.write(self.artifacts / "winhttp.dll", b"ARM64 Doorstop")
-        self.assertIn("leaving it unchanged", self.run_installer("install", mods=True))
-
-    def test_monomod_upgrade_reinstall_and_restore(self):
-        for version in ("1.3.3+aa4a84749", "1.3.3-alpha.dev+aa4a84749"):
-            with self.subTest(version=version):
-                self.originals["winhttp.dll"] = b"original BSIPA Doorstop"
-                self.originals["Libs/MonoMod.Core.dll"] = version.encode()
-                for name in ("winhttp.dll", "Libs/MonoMod.Core.dll"):
-                    self.write(self.instance / name, self.originals[name])
-                self.write(self.artifacts / "winhttp.dll", b"ARM64 Doorstop")
-                upstream = b"upstream MonoMod.Core " + PINS["MONOMOD_CORE_VERSION"].encode()
-                self.write(self.artifacts / "MonoMod.Core.dll", upstream)
-                self.run_installer("install", mods=True)
-                self.assertEqual((self.instance / "Libs/MonoMod.Core.dll").read_bytes(), upstream)
-                output = self.run_installer("install", mods=True)
-                self.assertNotIn("leaving it unchanged", output)
-                self.run_installer("install")
-                self.assertEqual((self.instance / "Libs/MonoMod.Core.dll").read_bytes(), version.encode())
-                self.run_installer("install", mods=True)
-                self.run_installer("uninstall", mods=True)
-                self.assert_uninstalled()
-
-    def test_monomod_unrecognized_version_is_preserved(self):
+    def test_only_the_doorstop_of_bsipa_is_replaced(self):
+        # Mods need a MonoMod.Core with a Windows ARM64 ABI (1.3.4 or newer), which BSIPA ships since
+        # 4.3.8. An older, unknown or missing one gets a warning that names the version to install.
+        core = "Libs/MonoMod.Core.dll"
         self.originals["winhttp.dll"] = b"original BSIPA Doorstop"
-        self.originals["Libs/MonoMod.Core.dll"] = b"user MonoMod.Core 1.3.6"
-        for name in ("winhttp.dll", "Libs/MonoMod.Core.dll"):
-            self.write(self.instance / name, self.originals[name])
         self.write(self.artifacts / "winhttp.dll", b"ARM64 Doorstop")
-        self.write(self.artifacts / "MonoMod.Core.dll", b"upstream MonoMod.Core 1.3.4")
-        self.assertIn("leaving it unchanged", self.run_installer("install", mods=True))
-        self.assertEqual((self.instance / "Libs/MonoMod.Core.dll").read_bytes(),
-                         self.originals["Libs/MonoMod.Core.dll"])
-        self.run_installer("uninstall", mods=True)
-        self.assert_uninstalled()
+        advice = f'install BSIPA {" or ".join(PINS["BSIPA_VERSIONS"].strip(chr(34)).split())}'
+        for monomod, supported in ((b"MonoMod.Core 1.3.5+d798a2d11", True),    # BSIPA 4.3.8
+                                   (b"MonoMod.Core 1.10.0+0123456789", True),
+                                   (b"MonoMod.Core 1.3.3+aa4a84749", False),   # BSIPA 4.3.7
+                                   (b"MonoMod.Core 1.2.0+0123456789", False),
+                                   (b"a build without a version", False)):
+            with self.subTest(monomod=monomod):
+                self.originals[core] = monomod
+                for name in ("winhttp.dll", core):
+                    self.write(self.instance / name, self.originals[name])
+                output = self.run_installer("install", mods=True)
+                self.assertEqual(advice in output, not supported, output)
+                self.assertEqual((self.instance / "winhttp.dll").read_bytes(), b"ARM64 Doorstop")
+                self.assertEqual((self.instance / core).read_bytes(), monomod)
+                self.assertFalse((self.instance / ".bs-arm64/backup" / core).exists())
+                self.assertNotIn(advice, self.run_installer("install"))
+                self.run_installer("uninstall")
+                self.assert_uninstalled()
+        with self.subTest("no MonoMod.Core"):
+            del self.originals[core]
+            (self.instance / core).unlink()
+            output = self.run_installer("install", mods=True)
+            self.assertIn(f"{core} is missing", output)
+            self.assertIn(advice, output)
+            self.assertFalse((self.instance / core).exists())
 
 
 if __name__ == "__main__":
