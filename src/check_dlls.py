@@ -8,7 +8,7 @@ some of their sections .a64xrl / .hexpthk. The release is plain ARM64 only, so e
 check.
 
 The link timestamps (COFF header and debug directory) must be 0: they are the only bytes that
-differed between two builds of the same pins, so a link route that misses build.sh's
+differed between two builds of the same pins in the same folder, so a link route that misses build.sh's
 timestamp flag shows up here instead of as an unexplained difference between two releases.
 
 usage: check_dlls.py <dir> <dll>...

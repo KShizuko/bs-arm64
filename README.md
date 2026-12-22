@@ -37,7 +37,7 @@ Everything else is pinned by hash or checked against one of those.
 | DXVK's subprojects | Only the submodules its commit pins; Meson may not download or substitute others |
 | Unity Mono sources | SHA-256 pins, checked before a download is kept |
 | Patches | Must apply without fuzz onto clean copies of the pinned sources |
-| Build output | Plain ARM64 native DLLs only, the full Steam API exported, and link timestamps of 0 so that two builds of the same pins can be compared byte for byte; the release tarballs of one commit and version are byte-identical too |
+| Build output | Plain ARM64 native DLLs only, the full Steam API exported, and link timestamps of 0 so that two builds of the same pins in the same folder can be compared byte for byte; the release tarballs of one commit and version are then byte-identical too |
 | CI | Build and test jobs run with no token permissions, check out the pushed commit with plain git, use actions pinned by commit, and upload only the release tarballs they built (no Unity files). Releases are built twice and must match byte for byte, carry a build-provenance attestation, and are published only after the maintainer approves. The one job that can write to the repository runs no repository code |
 | Installer downloads | HTTPS only, redirects included (plain HTTP only to this machine); package entries can't be written outside the cache |
 | The game folder's own `.bs-arm64/` record and links | Can't lead `install` or `uninstall` to files outside the game folder, also in a folder from someone else |

@@ -131,7 +131,7 @@ runs in the `release` environment and waits for approval. It runs no repository 
 artifact download, `git ls-remote`, `jq` and `gh`) and creates the tag on the commit that was
 built. Both `plan` and `publish` refuse a release in these cases:
 
-- the version isn't newer than the newest release, since BSManager installs `releases/latest`;
+- the version isn't newer than the newest release, so `releases/latest` never goes back to an older one;
 - the `release` environment is missing, has no required reviewer or no branch limit. GitHub would
   create a missing environment without protection and publish without waiting. Plan also refuses
   "Prevent self-review", which would leave the run waiting for an approval that can never come.
@@ -146,6 +146,11 @@ To release:
 2. Fast-forward master: `git push origin hardening:master`. Don't squash or rebase-merge, so that
    master's commit is the one the dry run built.
 3. Approve the `publish` job in the Actions tab.
+4. Move the pin in this fork's BSManager to the new release: it bundles one bs-arm64 release by its
+   SHA-256s and doesn't pick up a newer one by itself (its CLAUDE.md, "bs-arm64 updates"). In the same
+   change, adapt what it reads from the release: `hasX64ModLoader` follows the installer's BSIPA rules
+   and `versions.env`, and its tests use their own copy of both, so they stay green when it's outdated.
+5. The next change on `hardening` puts `## Unreleased` back above the released version.
 
 One-time repository settings (Settings → Environments, Rules):
 
@@ -181,7 +186,8 @@ gh attestation verify bs-arm64-<version>-<proton>.tar.gz -R <owner>/bs-arm64 \
 On Windows, `Get-FileHash` gives the SHA-256 to compare with the `.sha256` file. The same check
 works for `bs-arm64-manifest.json`.
 
-To build the same files by hand (for testing; releases come from the workflow), for every pin set:
+To build by hand (for testing; releases come from the workflow, and the files match a release's only
+when built in the same folder, see [Checks](#checks)), for every pin set:
 
 ```sh
 bash -n build.sh && bash -n sdk-build.sh && sh -n install/bs-arm64.sh && python3 -m unittest discover -s tests
@@ -240,12 +246,17 @@ versions the build works with. Only versions tested on the Steam Frame go into `
   ARM64X/ARM64EC (CHPE) metadata or hybrid sections. `./sdk-build.sh package` checks this
   (`src/check_dlls.py`).
 - Every native DLL must have a zero link timestamp (COFF header and debug directory), so two
-  builds of the same pins can be compared byte for byte. `build.sh` links with
+  builds of the same pins in the same folder can be compared byte for byte. `build.sh` links with
   `--no-insert-timestamp` (`-timestamp:0` for Wine, which links MSVC-style); `src/check_dlls.py`
   catches any link that missed it.
-- The release tarball of one commit and version is byte-identical on every build: file times are
-  the commit time (`SOURCE_DATE_EPOCH`), owner, order and permissions are fixed, and gzip stores no
-  timestamp or name. `SOURCES.md` names the commit, so another commit gives a different tarball.
+- The release tarball of one commit and version is byte-identical on every build in the same folder:
+  file times are the commit time (`SOURCE_DATE_EPOCH`), owner, order and permissions are fixed, and
+  gzip stores no timestamp or name. `SOURCES.md` names the commit, so another commit gives a different
+  tarball.
+- The path of the build folder ends up in the five DLLs built from Proton's and Wine's code
+  (`lsteamclient_a64`, `wineopenxr_a64`, `ucrtbs64`, `vcruntime140`, `msvcp140`). So compare only builds
+  from the same path. `release.yml` builds in `$RUNNER_TEMP/bs-arm64` and `build.yml` in
+  `$GITHUB_WORKSPACE/repo`: between those two, these DLLs differ even for the same commit.
 - `steam_api64.dll` must export every function the Steamworks SDK headers declare (all `S_API`
   declarations except the separate encrypted-app-ticket library), plus the older SDKs' entry
   points. The `steam-api` step checks the SDK functions (`src/steam-api/check_exports.py`).

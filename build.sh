@@ -55,11 +55,11 @@ if [ "${BS_ARM64_SDK_IMAGE:-}" != "$PROTONSDK_IMAGE" ] || [ ! -x "$TC/bin/aarch6
     exit 1
 fi
 JOBS=$(nproc)
-# Reproducible output, so two builds of the same pins can be compared byte for byte. lld writes the
-# link time into PE files (COFF header, debug directory); we ask it for 0 with an explicit flag
-# rather than depend on how each linker version treats SOURCE_DATE_EPOCH. The MinGW driver spells
-# that --no-insert-timestamp; it covers our own links, CMake and Meson. check_dlls.py (package
-# step) proves no link missed it.
+# Reproducible output, so two builds of the same pins in the same folder (its path ends up in the
+# Proton and Wine DLLs) can be compared byte for byte. lld writes the link time into PE files (COFF
+# header, debug directory); we ask it for 0 with an explicit flag rather than depend on how each
+# linker version treats SOURCE_DATE_EPOCH. The MinGW driver spells that --no-insert-timestamp; it
+# covers our own links, CMake and Meson. check_dlls.py (package step) proves no link missed it.
 REPRO_LDFLAGS=(-Wl,--no-insert-timestamp)
 # Wine links in MSVC style (lld-link), which only understands its own spelling of the same request.
 WINE_REPRO_LDFLAGS=(-Wl,-timestamp:0)
@@ -703,8 +703,11 @@ PY
 )
 
     cat > "$dist/RELEASE_NOTES.md" <<EOF
-Runs Beat Saber **$bs_range** as a native Windows ARM64 program under ARM64 Proton (tested on the
-Steam Frame) instead of emulating the x64 build with FEX.
+Runs Beat Saber **$bs_range** as a native Windows ARM64 program under ARM64 Proton on the Steam Frame,
+instead of emulating the x64 build with FEX.
+
+What changed, and what was and wasn't tested on the Steam Frame in this release:
+[CHANGELOG.md]($repo/blob/$rev/CHANGELOG.md). "Tested" below includes upstream's tests of earlier releases.
 
 ## Works with
 

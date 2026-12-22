@@ -6,14 +6,18 @@ release notes).
 This supply-chain-hardened fork's releases are upstream's version plus a fork revision (e.g.
 0.5.2.1). Entries up to 0.5.2 are upstream's releases (DaVarga/bs-arm64) and link there.
 
-## Unreleased
+## [0.5.2.2] – 2026-12-22
+
+Not tested on the Steam Frame yet, neither the changed installer nor mods. The DLLs are built from the
+same sources and patches, with the same toolchains, as 0.5.2.1's.
 
 ### Changed
 - BSIPA 4.3.8 is the only supported version. It ships a MonoMod.Core with Windows ARM64 support, so the
   installer only replaces BSIPA's `winhttp.dll`. `install` warns when BSIPA's `MonoMod.Core.dll` is
-  missing or too old for ARM64: install BSIPA 4.3.8 (uninstall BSIPA first if it's that version already),
-  then run `install` again. The ARM64 `winhttp.dll` is built from BSIPA 4.3.8's Doorstop, whose source is
-  the same as 4.3.7's.
+  missing, unknown or too old for ARM64: uninstall BSIPA, install BSIPA 4.3.8, then run `install` again.
+  The ARM64 `winhttp.dll` is built from BSIPA 4.3.8's Doorstop, whose source is the same as 4.3.7's.
+- For launchers: `bsipaVersions` in `bs-arm64-manifest.json` lists only 4.3.8, and `versions.env` no
+  longer has the `MONOMOD_*` values.
 
 ### Removed
 - The MonoMod.Core 1.3.4 package from NuGet, which replaced BSIPA 4.3.7's. That is one download less to
@@ -28,8 +32,8 @@ This supply-chain-hardened fork's releases are upstream's version plus a fork re
   `MonoMod.Core.dll` of an updated BSIPA. The exception is `UnityCrashHandler64.exe`, which keeps its
   first backup.
 - An install that is cut off (crash, full disk) no longer leaves a partial backup, which the next
-  install would have trusted before overwriting the original. Every file is written completely and then
-  moved into place.
+  install would have trusted before overwriting the original. Every file in the instance is written
+  completely and then moved into place.
 
 ### Security
 - `install` and `uninstall` don't follow the instance's own record (`.bs-arm64/`) or links to files
@@ -39,9 +43,10 @@ This supply-chain-hardened fork's releases are upstream's version plus a fork re
 
 ## [0.5.2.1] – 2026-12-21
 
-Tested on the Steam Frame with Proton 11.0-3 (the `proton-11.0-3` build): the game starts, first-time
-setup works, a song plays and recentring works, without mods. These DLLs are byte-identical to the
-ones tested. Mods and the 11.0-2c/2e build haven't been tested on the Frame in this fork yet.
+Tested on the Steam Frame with Proton 11.0-3: the game starts, first-time setup works, a song plays and
+recentring works, without mods. The build tested was a CI build (`build.yml`) of the `proton-11.0-3` pin
+set, from the same sources and patches as this release and with the same toolchain. Mods and the
+11.0-2c/2e build haven't been tested on the Frame in this fork yet.
 
 ### Added
 - A release workflow (`release.yml`). Pushing a new CHANGELOG version to master builds every pin
@@ -60,9 +65,10 @@ ones tested. Mods and the 11.0-2c/2e build haven't been tested on the Frame in t
   (Unity 6000.3.19f1) with `UNSUPPORTED_ENGINE`; `uninstall` still works on them. A launcher reading
   this fork's manifest offers only 1.44.1; other 6000.0.40f1 versions install with `bs-arm64.sh`.
 - The native DLLs are linked without a link time (their PE timestamps are 0), so two builds of the
-  same pins can be compared byte for byte. `./sdk-build.sh package` refuses a DLL with a non-zero
-  link timestamp. The release tarballs of one commit and version are byte-identical too: file
-  times are the commit time, permissions are normalised and gzip stores no timestamp.
+  same pins in the same folder can be compared byte for byte. `./sdk-build.sh package` refuses a DLL
+  with a non-zero link timestamp. The release tarballs of one commit and version are then
+  byte-identical too: file times are the commit time, permissions are normalised and gzip stores no
+  timestamp.
 - Building needs Valve's Proton SDK image (pinned by digest, `./sdk-build.sh`); `build.sh` refuses
   to run outside it. The toolchain is the image's llvm-mingw instead of a downloaded prebuilt one,
   and `MonoPosixHelper.dll` is built with the zlib bundled in Valve's Wine (`licenses/` and
@@ -376,6 +382,7 @@ Steam, OpenXR on SteamVR and BSIPA mods.
   Harmony can patch.
 - Release packaging and GitHub workflow; the installer refuses other Proton builds.
 
+[0.5.2.2]: https://github.com/KShizuko/bs-arm64/releases/tag/v0.5.2.2
 [0.5.2.1]: https://github.com/KShizuko/bs-arm64/releases/tag/v0.5.2.1
 [0.5.2]: https://github.com/DaVarga/bs-arm64/releases/tag/v0.5.2
 [0.5.1]: https://github.com/DaVarga/bs-arm64/releases/tag/v0.5.1
